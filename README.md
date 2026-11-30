@@ -1,5 +1,6 @@
 # Erdős Problem #1182: A Certified Upper Bound $F(n) < \frac{11}{2}n < 6n$
 
+[![Verify Lean 4 Proof & Axiom Audit](https://github.com/sntntHb/erdos-1182-upper-bound/actions/workflows/verify.yml/badge.svg)](https://github.com/sntntHb/erdos-1182-upper-bound/actions/workflows/verify.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24689763.svg)](https://doi.org/10.5281/zenodo.24689763)
 
 - **Zenodo Archive (v1.0.0):** [https://doi.org/10.5281/zenodo.24689763](https://doi.org/10.5281/zenodo.24689763) ([Record 24689763](https://zenodo.org/records/24689763))
