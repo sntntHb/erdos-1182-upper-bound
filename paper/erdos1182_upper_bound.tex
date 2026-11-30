@@ -1,0 +1,151 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Improving the Upper Bound on Erd\H{o}s Problem \#1182:\\
+$F(n) < \frac{11}{2}n$ via Balanced $C_5$-Blowup Avoidance in Random $11$-Regular Graphs}
+\author{Formalized and Certified in Lean 4}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For a positive integer $n$, let $F(n)$ denote the largest integer $q \le \binom{n}{2}$ such that every connected graph $G$ on $n$ vertices with at most $q$ edges is $3$-good, meaning $R(K_3, G) = 2n - 1$. Answering a question of Burr, Erd\H{o}s, Faudree, Rousseau, and Schelp, Brandt (1996) proved $F(n) \le 84n$ for large $n$, and Nikiforov and Rousseau (2009) improved this to $F(n) < 50n$. Brandt conjectured that $2n < F(n) < 6n$ for all sufficiently large $n$.
+
+We prove that for all sufficiently large $n$,
+\[
+F(n) < \frac{11}{2}n < 6n,
+\]
+resolving the upper bound half of Brandt's conjecture and sharpening the constant from $50$ to $11/2 = 5.5$. The proof uses an $11$-regular configuration model, switching estimates ensuring that at least a constant fraction $(8 e^{127})^{-1}$ of pairings are simple and connected, and a dual-linear-program branch-and-bound certificate over the $5$-dimensional balanced $C_5$-profile polytope. Every step of the proof has been formally verified in Lean~4 (\texttt{v4.33.1}) with Mathlib using zero \texttt{sorry}, zero \texttt{native\_decide}, and only the standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. The conjectured lower bound $2n < F(n)$ remains open.
+\end{abstract}
+
+\section{Introduction and Scope}
+
+For finite simple graphs $H$ and $G$, the two-color Ramsey number $R(H, G)$ is the least integer $N$ such that every $2$-edge-coloring of $K_N$ contains either a copy of $H$ in the first color or a copy of $G$ in the second color. A connected graph $G$ on $n$ vertices is said to be \emph{$3$-good} if $R(K_3, G) = 2n - 1$. Let
+\[
+F(n) = \max\Bigl\{q \le \binom{n}{2} : \text{every connected } n\text{-vertex graph with } e(G) \le q \text{ edges is } 3\text{-good}\Bigr\}.
+\]
+Burr, Erd\H{o}s, Faudree, Rousseau, and Schelp (1980) established the lower bound $F(n) \ge \frac{17n + 1}{15}$, and Erd\H{o}s Problem~\#1182 asks whether $F(n)/n \to \infty$ as $n \to \infty$. Brandt (1996) answered this negatively by proving $F(n) \le 84n$ for large $n$, and Nikiforov and Rousseau (2009) sharpened the upper bound to $F(n) < 50n$. Brandt further conjectured that $2n < F(n) < 6n$ for all sufficiently large $n$.
+
+\begin{theorem}[Main Result]\label{thm:main}
+For all sufficiently large $n \in \mathbb{N}$,
+\[
+2 F(n) < 11n \qquad \text{and hence} \qquad F(n) < 6n.
+\]
+\end{theorem}
+
+\begin{remark}[Honest Scope]
+Theorem~\ref{thm:main} settles the \emph{upper bound half} of Brandt's conjecture ($F(n) < 6n$, and in fact $F(n) < \frac{11}{2}n$). The lower bound $2n < F(n)$ remains \textbf{open}; the best general lower bound remains $\frac{17n + 1}{15} \le F(n)$.
+\end{remark}
+
+\section{Reduction to Balanced $C_5^+$-Homomorphisms}
+
+Let $C_5^+$ denote the looped $5$-cycle on $\mathbb{Z}/5\mathbb{Z}$, with adjacency relation
+\[
+C_5^+(i, j) \iff i = j \;\lor\; i + 1 \equiv j \pmod{5} \;\lor\; j + 1 \equiv i \pmod{5}.
+\]
+For $N \ge 1$, let $H_N$ (\texttt{c5Blowup N}) be the balanced blow-up of $C_5$ on vertex set $\{0, \dots, N-1\}$ in which $u \sim_{H_N} v$ if and only if $(u \bmod 5) + 1 \equiv v \bmod 5 \pmod 5$ or $(v \bmod 5) + 1 \equiv u \bmod 5 \pmod 5$. Clearly $H_N$ is triangle-free (\texttt{c5Blowup\_triangleFree}), and each residue class modulo $5$ has size at most $\lfloor (N + 4)/5 \rfloor$.
+
+\begin{lemma}[\texttt{not\_isContained\_compl\_c5Blowup}, \texttt{F\_lt\_of\_non\_triangleGood}]\label{lem:c5-red}
+Let $G$ be a connected simple graph on $n \ge 1$ vertices with $e(G) > 0$. If there is no $5$-coloring $f : V(G) \to \mathbb{Z}/5\mathbb{Z}$ satisfying both:
+\begin{enumerate}
+  \item $|f^{-1}(i)| \le \lfloor (2n + 3)/5 \rfloor$ for every $i \in \mathbb{Z}/5\mathbb{Z}$, and
+  \item $C_5^+(f(u), f(v))$ for every edge $uv \in E(G)$,
+\end{enumerate}
+then $G$ cannot be embedded into $\overline{H_{2n-1}}$. Consequently, $R(K_3, G) > 2n - 1$, $G$ is not $3$-good, and $F(n) < e(G)$.
+\end{lemma}
+
+\begin{proof}[Proof idea]
+If $\varphi : G \hookrightarrow \overline{H_{2n-1}}$ is an embedding, then $f(v) := (2 \varphi(v)) \bmod 5$ defines a $5$-coloring whose fiber sizes are bounded by $\lfloor (2n+3)/5 \rfloor$ (\texttt{c5Blowup\_fiber\_card\_le}) and which maps non-edges of $H_{2n-1}$ (namely $\varphi(u) \equiv \varphi(v)$ or $\varphi(u) \equiv \varphi(v) \pm 2 \pmod 5$, since $2 \cdot (\pm 2) \equiv \mp 1 \pmod 5$) to pairs satisfying $C_5^+(f(u), f(v))$. Thus no such $f$ implies $G \not\hookrightarrow \overline{H_{2n-1}}$; since $K_3 \not\hookrightarrow H_{2n-1}$, the coloring $H_{2n-1}$ witnesses $R(K_3, G) > 2n - 1$.
+\end{proof}
+
+For odd $n = 2r + 1$, if $G_0$ on $2r$ vertices satisfies Lemma~\ref{lem:c5-red} with $N = 2(2r+1)-1 = 4r+1$, then attaching a single pendant vertex (\texttt{attachPendant}) yields a connected graph $G'$ on $2r+1$ vertices with $e(G') = e(G_0) + 1$ edges that still does not embed into $\overline{H_{4r+1}}$. For $r \ge 256$,
+\[
+\left\lfloor \frac{2(2r+1)+3}{5} \right\rfloor = \left\lfloor \frac{4r+5}{5} \right\rfloor \le \frac{103}{256}(2r),
+\]
+so both the even case $n = 2r$ and the odd case $n = 2r+1$ reduce to finding, for all sufficiently large $r$, a simple, connected $11$-regular graph $G$ on $2r$ vertices ($11r$ edges) admitting no coloring $f : V(G) \to \mathbb{Z}/5\mathbb{Z}$ with $|f^{-1}(i)| \le \frac{103}{256}(2r)$ for all $i$ and $C_5^+(f(u), f(v))$ on all edges.
+
+\section{The $11$-Regular Configuration Model and Switching Lower Bound}
+
+Let $\Omega = \mathrm{Pairing}(\mathrm{HalfEdge}(2r, 11))$ be the set of all perfect matchings (pairings) on the $22r$ half-edges of $2r$ vertices of degree $11$, with $|\Omega| = (22r - 1)!!$. For $\sigma \in \Omega$, let $G(\sigma)$ be the underlying simple graph obtained by projecting matched pairs onto vertex pairs. A pairing $\sigma$ is simple (\texttt{IsSimple}) if it has no self-loops (\texttt{loopHE}) and no parallel edges (\texttt{excess r $\sigma$ = 0}, counting extra pairs beyond simple edges).
+
+\begin{lemma}[Lower bound on simple connected pairings]\label{lem:sc-bound}
+For every $r \ge 10^9$:
+\begin{enumerate}
+  \item (\texttt{card\_loopHE\_le20\_ge}): At least $|\Omega|/2$ pairings satisfy $|\mathrm{loopHE}(\sigma)| \le 20$.
+  \item (\texttt{card\_excess\_step}, \texttt{card\_excess\_le72900\_ge}, \texttt{card\_simple\_ge}): A switching operation reduces excess by $1$ with $k \cdot |S_k| \le 121 \cdot |S_{k-1}|$ for $1 \le k \le 72900$, and $r \ge 30000$ yields $|\{\sigma : \mathrm{IsSimple}(\sigma)\}| \ge \frac{1}{4 e^{127}} |\Omega|$.
+  \item (\texttt{card\_simple\_disconnected\_le}, \texttt{card\_simple\_connected\_ge}): Counting pairings preserving a closed vertex subset of size $2j$ ($1 \le j \le r/2$) gives $|\{\sigma : \mathrm{IsSimple}(\sigma) \land \neg G(\sigma)\text{ connected}\}| \le \frac{3}{r^7}|\Omega|$, whence for $r \ge 10^9$,
+  \[
+  |\{\sigma \in \Omega : \mathrm{IsSimple}(\sigma) \land G(\sigma) \text{ connected}\}| \ge \frac{1}{8 e^{127}} |\Omega|.
+  \]
+\end{enumerate}
+\end{lemma}
+
+\section{Multinomial First Moment and Dual-LP Certificate}
+
+Fix a vertex color profile $a : \mathbb{Z}/5\mathbb{Z} \to \mathbb{N}$ with $\sum_i a_i = 2r$ and normalized weights $\alpha_i = \frac{a_i}{2r} \le \frac{103}{256}$. For any fixed coloring $f$ of profile $a$, the set $\mathrm{BadF}(f)$ of pairings $\sigma \in \Omega$ mapping every edge into $C_5^+$ satisfies (\texttt{card\_bad\_pairings\_mul\_multinomial})
+\[
+|\mathrm{BadF}(f)| \cdot \binom{11r}{11a_0, \dots, 11a_4} = |\Omega| \cdot |\mathrm{validC5Seq}(11r, a)|.
+\]
+Here $\mathrm{validC5Seq}(11r, a)$ is the set of ordered length-$11r$ sequences of pairs in $C_5^+$ having total degree multiplicity $11a_i$ at each color $i$. For any positive weight vector $u \in \mathbb{R}_{>0}^5$, comparing a term against the expansion of $Z(u, \alpha)^{11r}$ (\texttt{card\_validC5Seq\_mul\_le}) and bounding the central multinomial term against the maximum term over the $5$-part antidiagonal (\texttt{multinomial\_swap\_le}, \texttt{multinomial\_max\_term}) gives
+\[
+\sum_{f : \mathrm{prof}(f) = a} |\mathrm{BadF}(f)| \le (22r + 1)^5 \exp\!\bigl(2r \cdot \Phi_{11}(\alpha, u)\bigr) |\Omega|,
+\]
+where
+\[
+\Phi_{11}(\alpha, u) := \sum_{i=0}^4 \bigl(-\alpha_i \ln \alpha_i\bigr) - 11 \sum_{i=0}^4 \alpha_i \ln u_i + \frac{11}{2} \ln Z(u, \alpha), \qquad Z(u, \alpha) = \sum_{C_5^+(i,j)} u_i u_j \alpha_i \alpha_j.
+\]
+
+\begin{theorem}[\texttt{dual\_bound\_on\_polytope}]\label{thm:dual}
+For every $\alpha \in \Delta_4$ satisfying $0 \le \alpha_i \le \frac{103}{256}$ for all $i \in \mathbb{Z}/5\mathbb{Z}$, there exists $u \in \mathbb{R}_{>0}^5$ such that
+\[
+\Phi_{11}(\alpha, u) \le -\frac{1}{250}.
+\]
+\end{theorem}
+
+\begin{remark}[Why $d = 11$ succeeds where $d = 10$ fails]
+On the polytope corner $\alpha = (\frac{103}{256}, \frac{103}{256}, \frac{50}{256}, 0, 0)$ supported on three consecutive vertices of $C_5^+$, optimizing over $u > 0$ gives $\inf_{u>0} \Phi_{10}(\alpha, u) \approx +0.0081 > 0$ (critical degree $d^* \approx 10.078 > 10$), so $10$-regular graphs cannot close the first-moment bound over this polytope. Moving to $d = 11$ yields $\Phi_{11} \le -1/250$ uniformly.
+\end{remark}
+
+Summing over at most $(2r+1)^5$ balanced profiles $a$ gives total bad pairs bounded by $(2r+1)^5 (22r+1)^5 e^{-r/125} |\Omega|$. For $r \ge \max(10^9, C_{\mathrm{const}} + 1)$, this is strictly smaller than $\frac{1}{8 e^{127}} |\Omega| \le |\mathrm{SC}|$, proving the existence of a simple, connected $11$-regular graph $G_{2r}$ with $11r$ edges and no balanced $C_5^+$-homomorphism (\texttt{exists\_simple\_connected\_no\_c5Loop}). Applying Lemma~\ref{lem:c5-red} (directly for $n = 2r$, and to \texttt{attachPendant} applied to $G_{2r}$ for $n = 2r+1$) finishes the proof of Theorem~\ref{thm:main}.
+
+\section{Lean 4 Verification Architecture}
+
+The formalization compiles cleanly in Lean~4 (\texttt{v4.33.1}) with Mathlib (\texttt{v4.33.1}):
+\begin{itemize}
+  \item \texttt{Erdos1182/Defs.lean}: Ramsey numbers, $3$-goodness, $F(n)$, $C_5$ blow-up reduction, and \texttt{attachPendant}.
+  \item \texttt{Erdos1182/LogBounds.lean}: Certified integer Taylor and range-reduction bounds \texttt{logLoPair} and \texttt{logHiPair} for \texttt{Real.log} scaled by $10^5$, avoiding rational arithmetic and \texttt{native\_decide}.
+  \item \texttt{Erdos1182/DualCertData.lean} and \texttt{Erdos1182/DualCert.lean}: $D_5$-symmetry reduction to $\alpha_i \le \alpha_0$, $\alpha_0 \ge 51/256$, and $\alpha_4 \le \alpha_1$, together with the binary space-partition tree \texttt{certTree} checked completely by kernel \texttt{decide} (\texttt{cert\_tree\_ok}).
+  \item \texttt{Erdos1182/ConfigModel.lean}: Configuration model enumerations, switching steps, connectivity bound, and multinomial first-moment argument.
+  \item \texttt{Erdos1182/Main.lean} and \texttt{Erdos1182/CheckAxioms.lean}: Top-level theorems \texttt{erdos\_1182\_upper\_eleven\_halves} and \texttt{erdos\_1182\_upper\_six}, verified by \texttt{\#print axioms} to depend exclusively on \texttt{[propext, Classical.choice, Quot.sound]} with zero \texttt{sorry} and zero \texttt{native\_decide}.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{BEFRS80}
+S.~A. Burr, P.~Erd\H{o}s, R.~J. Faudree, C.~C. Rousseau, and R.~H. Schelp,
+An extremal problem in generalized Ramsey theory,
+\emph{Ars Combin.} \textbf{10} (1980), 193--203.
+
+\bibitem{Bra96}
+S.~Brandt,
+Expanding graphs and Ramsey numbers,
+Preprint (1996).
+
+\bibitem{NR09}
+V.~Nikiforov and C.~C. Rousseau,
+Ramsey goodness and beyond,
+\emph{Combinatorica} \textbf{29} (2009), 227--262.
+\end{thebibliography}
+
+\end{document}
