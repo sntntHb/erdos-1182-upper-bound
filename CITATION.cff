@@ -6,6 +6,7 @@ authors:
     given-names: "Keito"
 version: 1.0.0
 date-released: 2026-12-01
+doi: 10.5281/zenodo.24689763
 repository-code: "https://github.com/sntntHb/erdos-1182-upper-bound"
 license: Apache-2.0
 keywords:

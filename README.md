@@ -1,5 +1,10 @@
 # Erdős Problem #1182: A Certified Upper Bound $F(n) < \frac{11}{2}n < 6n$
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24689763.svg)](https://doi.org/10.5281/zenodo.24689763)
+
+- **Zenodo Archive (v1.0.0):** [https://doi.org/10.5281/zenodo.24689763](https://doi.org/10.5281/zenodo.24689763) ([Record 24689763](https://zenodo.org/records/24689763))
+- **Concept DOI (all versions):** [https://doi.org/10.5281/zenodo.24689762](https://doi.org/10.5281/zenodo.24689762)
+
 A **pure-Mathlib, machine-checked Lean 4 (`v4.33.1`) proof** establishing a new asymptotic upper bound on the $3$-good Ramsey edge threshold $F(n)$ in **Erdős Problem #1182**:
 
 $$F(n) < \frac{11}{2}n < 6n \quad \text{for all sufficiently large } n.$$
