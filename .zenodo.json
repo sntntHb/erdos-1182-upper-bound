@@ -1,0 +1,21 @@
+{
+  "title": "Improving the Upper Bound on Erdős Problem #1182: F(n) < (11/2)n via Balanced C5-Blowup Avoidance in Random 11-Regular Graphs",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "creators": [
+    {
+      "name": "Takeyama, Keito"
+    }
+  ],
+  "description": "A pure-Mathlib Lean 4 (v4.33.1) machine-checked proof that F(n) < (11/2)n < 6n for all sufficiently large n (Erdos1182.erdos_1182_upper_eleven_halves and Erdos1182.erdos_1182_upper_six), improving Nikiforov-Rousseau (2009)'s F(n) < 50n and resolving the upper bound half of Brandt's conjecture (2n < F(n) < 6n). Verified with zero sorry, zero native_decide, and only standard axioms [propext, Classical.choice, Quot.sound]. Note: the conjectured lower bound 2n < F(n) remains OPEN (best known general lower bound is (17n+1)/15 <= F(n)).",
+  "keywords": [
+    "Erdos Problem 1182",
+    "Ramsey goodness",
+    "3-good graphs",
+    "configuration model",
+    "Lean 4",
+    "Mathlib"
+  ],
+  "access_right": "open",
+  "license": "apache-2.0"
+}
